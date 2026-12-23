@@ -193,17 +193,15 @@ NVIDIA는 devkit을 Orin NX 16GB 성능으로 제한하는 [에뮬레이션 설�
 | `Missing in the BSP: ...` | BSP 압축이 덜 풀렸습니다. 작업 폴더의 `Linux_for_Tegra`를 지우고 다시 실행합니다. |
 | 플래시는 성공했는데 부팅이 안 됨 | 모듈 크기나 FAB이 다를 수 있습니다. `--with-board --force`로 다시 만들어 출력된 값을 확인합니다. |
 | 예전 시스템으로 부팅됨 | 부팅 화면에서 ESC → Boot Manager에서 설치한 장치를 고릅니다. |
+| `ssh`에서 `REMOTE HOST IDENTIFICATION HAS CHANGED` | 다시 플래시하거나 다른 Jetson으로 바꾸면 나옵니다. PC에서 `ssh-keygen -R 192.168.55.1`을 실행하고 다시 접속합니다. |
 | 런타임 설치 중 `exec format error` | `sudo systemctl restart systemd-binfmt` 후 다시 실행합니다. |
 
 로그는 작업 폴더의 `build-image.log`입니다.
 
 ## 상태
 
-- 2026-12-23 작성. **실제 이미지 생성과 플래시는 아직 하지 않았습니다.**
-- 모형 시험: NVIDIA 도구를 모형으로 바꿔 스크립트 흐름과 전달 인자를 확인했습니다.
-- 실제 BSP(r36.4.3)와 대조해 확인한 것
-  - 필요한 파일이 모두 있고, 부팅 순서 지정(`ADDITIONAL_DTB_OVERLAY_OPT`)이 `flash.sh`까지 전달됩니다.
-  - 32GB 식별값으로 `flash.sh`를 돌리면 P3701-0000용 SDRAM, 전원, 디바이스 트리 설정을 고릅니다. root가 필요한 ESP 이미지 단계 전까지만 돌렸습니다.
-  - `FAB`을 넘기면 보드를 읽지 않고 넘긴 값을 씁니다. 그래서 `--with-board`에서는 식별값을 비웁니다.
-  - eMMC 루트 파일 시스템은 55GiB이고, 이미지는 `images/internal/system.img`에 저장됩니다.
-- 첫 실행 때 확인할 것: 전체 이미지 생성, 실제 보드 플래시, 부팅한 저장 장치(`findmnt /`), CAN 통신.
+- 2026-12-23 AGX Orin 32GB devkit에서 이미지 생성, NVMe 플래시, 부팅까지 확인했습니다.
+  - 루트 파일 시스템 `/dev/nvme0n1p1`, 메모리 29Gi, 실패한 서비스 없음
+  - `nvidia-l4t-core` 36.4.3, `nvidia-jetpack-runtime`과 `nvidia-jetpack-dev` 6.2+b77
+  - USB 접속(`192.168.55.1`)과 기본 사용자 로그인
+- 아직 확인하지 않은 것: CAN 통신(외부 트랜시버 필요), eMMC 설치(`--storage emmc`), 64GB 모듈, `--with-board`.
