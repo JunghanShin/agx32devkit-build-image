@@ -45,7 +45,7 @@ DEV_SCRIPT="${SCRIPT_DIR}/jetson-install-dev.sh"
 # Default user and system settings written into the image.
 JETSON_USER="${JETSON_USER:-dev}"
 JETSON_PASSWORD="${JETSON_PASSWORD:-roqkf}"
-JETSON_HOSTNAME="${JETSON_HOSTNAME:-jetson}"
+JETSON_HOSTNAME="${JETSON_HOSTNAME:-jetson-agx}"
 JETSON_TIMEZONE="${JETSON_TIMEZONE:-Asia/Seoul}"
 
 # CAN (can0) brought up at boot by can-setup.service. Change it later on the board in
@@ -298,6 +298,14 @@ install_jetpack_dev() {
 	rm -f "${ROOTFS}/tmp/jetson-install-dev.sh"
 }
 
+# The board answers to <host name>.local on the same network, so it can be reached without its IP.
+install_mdns() {
+	in_rootfs apt-get update
+	in_rootfs apt-get install -y avahi-daemon
+	in_rootfs apt-get clean
+	rm -rf "${ROOTFS}/var/lib/apt/lists/"*
+}
+
 configure_system() {
 	in_rootfs locale-gen en_US.UTF-8
 	echo "LANG=en_US.UTF-8" > "${ROOTFS}/etc/default/locale"
@@ -459,6 +467,10 @@ create_default_user() {
 		# Redo the bypass that l4t_create_default_user.sh does.
 		rm -f "${ROOTFS}/etc/systemd/system/default.target"
 		touch "${ROOTFS}/etc/nv/nvautoconfig"
+		# The host name is written when the user is created, so apply a changed one here.
+		echo "$JETSON_HOSTNAME" > "${ROOTFS}/etc/hostname"
+		sed -i '/^127\.0\.1\.1[[:space:]]/d' "${ROOTFS}/etc/hosts"
+		printf '127.0.1.1\t%s\n' "$JETSON_HOSTNAME" >> "${ROOTFS}/etc/hosts"
 		echo "User ${JETSON_USER} already exists in the image; keeping it and skipping first-boot setup."
 		return 0
 	fi
@@ -490,6 +502,7 @@ enter_rootfs
 install_jetpack_runtime
 install_jetpack_dev
 configure_system
+install_mdns
 install_can_setup
 leave_rootfs
 trap - EXIT

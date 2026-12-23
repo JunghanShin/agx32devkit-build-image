@@ -19,6 +19,7 @@ agx32devkit-flash-image.sh   (보드 리커버리 모드, USB 연결)
 |---|---|---|
 | 모듈 | Orin NX | AGX Orin 32GB devkit(P3701-0000) |
 | JetPack | 6.2 (L4T 36.4.3) | **같음** |
+| 호스트 이름 | `jetson-a603` | `jetson-agx` |
 | JetPack 패키지, 사용자, 언어, 시간대 | `jetpack-6.2.list`, `dev`/`roqkf` | **같음** |
 | 캐리어 패치 | Seeed `603_jp62` (직접 다운로드) | 없음 (NVIDIA 기본 보드) |
 | L4T 대상 이름 | `jetson-orin-nano-devkit-super` | `jetson-agx-orin-devkit` |
@@ -112,7 +113,7 @@ NVIDIA BSP(약 0.7GB), 루트 파일 시스템(약 1.8GB), JetPack 패키지(수
 ssh dev@192.168.55.1
 ```
 
-비밀번호는 `roqkf`입니다. 이더넷(DHCP)으로 받은 IP로도 접속합니다. 보드에서 아래를 확인합니다.
+비밀번호는 `roqkf`입니다. 같은 네트워크에 있으면 `ssh dev@jetson-agx.local`이나 DHCP로 받은 IP로도 접속합니다. 보드에서 아래를 확인합니다.
 
 ```bash
 findmnt /
@@ -184,7 +185,7 @@ NVIDIA는 devkit을 Orin NX 16GB 성능으로 제한하는 [에뮬레이션 설�
 | `CHIP_SKU` | `00:00:00:D0` | `00:00:00:D0` |
 | `RAMCODE_ID` | `00:00:00:03` | `00:00:00:00` |
 
-식별값은 [NVIDIA 포럼](https://forums.developer.nvidia.com/t/278977)에 올라온 실제 devkit 값입니다. NVIDIA 답변에 따르면 BOARDSKU와 FAB은 맞아야 하고 BOARDREV는 영향이 없습니다. `JETSON_USER`, `JETSON_PASSWORD`, `JETSON_HOSTNAME`, `JETSON_TIMEZONE`, `CAN_BITRATE`는 A603과 같습니다.
+식별값은 [NVIDIA 포럼](https://forums.developer.nvidia.com/t/278977)에 올라온 실제 devkit 값입니다. NVIDIA 답변에 따르면 BOARDSKU와 FAB은 맞아야 하고 BOARDREV는 영향이 없습니다. `JETSON_USER`, `JETSON_PASSWORD`, `JETSON_TIMEZONE`, `CAN_BITRATE`는 A603과 같고, `JETSON_HOSTNAME`은 `jetson-agx`입니다.
 
 ## 문제 해결
 
@@ -193,6 +194,7 @@ NVIDIA는 devkit을 Orin NX 16GB 성능으로 제한하는 [에뮬레이션 설�
 | `Missing in the BSP: ...` | BSP 압축이 덜 풀렸습니다. 작업 폴더의 `Linux_for_Tegra`를 지우고 다시 실행합니다. |
 | 플래시는 성공했는데 부팅이 안 됨 | 모듈 크기나 FAB이 다를 수 있습니다. `--with-board --force`로 다시 만들어 출력된 값을 확인합니다. |
 | 예전 시스템으로 부팅됨 | 부팅 화면에서 ESC → Boot Manager에서 설치한 장치를 고릅니다. |
+| `jetson-agx.local`을 찾지 못함 | PC와 보드가 같은 네트워크여야 합니다. Windows는 따로 설치할 것이 없고, Ubuntu PC는 `libnss-mdns`가 필요합니다. 그래도 안 되면 IP로 접속합니다. |
 | `ssh`에서 `REMOTE HOST IDENTIFICATION HAS CHANGED` | 다시 플래시하거나 다른 Jetson으로 바꾸면 나옵니다. PC에서 `ssh-keygen -R 192.168.55.1`을 실행하고 다시 접속합니다. |
 | 런타임 설치 중 `exec format error` | `sudo systemctl restart systemd-binfmt` 후 다시 실행합니다. |
 
@@ -204,4 +206,5 @@ NVIDIA는 devkit을 Orin NX 16GB 성능으로 제한하는 [에뮬레이션 설�
   - 루트 파일 시스템 `/dev/nvme0n1p1`, 메모리 29Gi, 실패한 서비스 없음
   - `nvidia-l4t-core` 36.4.3, `nvidia-jetpack-runtime`과 `nvidia-jetpack-dev` 6.2+b77
   - USB 접속(`192.168.55.1`)과 기본 사용자 로그인
+- 위 확인 뒤에 기본 호스트 이름 `jetson-agx`와 `avahi-daemon`을 추가했습니다. 이 수정은 모형 시험만 했습니다.
 - 아직 확인하지 않은 것: CAN 통신(외부 트랜시버 필요), eMMC 설치(`--storage emmc`), 64GB 모듈, `--with-board`.
